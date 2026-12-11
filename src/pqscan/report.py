@@ -121,7 +121,8 @@ SECURITY_SEVERITY = {"critical": "9.0", "high": "7.5", "medium": "5.0"}
 LEVEL = {"critical": "error", "high": "error", "medium": "warning"}
 
 
-def to_sarif(findings: list[Finding]) -> dict:
+def to_sarif(findings: list[Finding], base: str = "") -> dict:
+    """base: folder prefix for the uris, so GitHub can find files from the repo root."""
     found = ordered(findings)
     rules: dict[str, dict] = {}
     for f in found:
@@ -151,7 +152,7 @@ def to_sarif(findings: list[Finding]) -> dict:
             "locations": [
                 {
                     "physicalLocation": {
-                        "artifactLocation": {"uri": f.path},
+                        "artifactLocation": {"uri": base + f.path},
                         "region": {"startLine": f.line},
                     }
                 }

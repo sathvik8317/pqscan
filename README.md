@@ -112,6 +112,29 @@ pqscan . --format sarif       # SARIF 2.1.0, for GitHub code scanning
   Each rule has a `security-severity` (9.0 / 7.5 / 5.0) so GitHub shows a severity. Run pqscan
   from the repo root so paths match, then upload the file with GitHub's `upload-sarif` action.
 
+## Use it in GitHub Actions
+
+Findings show up in the repo's **Security → Code scanning** tab, with file, line and severity.
+
+```yaml
+# .github/workflows/pqscan.yml
+name: pqscan
+on: [push, pull_request]
+jobs:
+  pqscan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: sathvik8317/pqscan@main
+        with:
+          path: .   # or a subfolder, e.g. src
+```
+
+Code scanning is free for public repos. Private repos need GitHub Advanced Security.
+
 ## Test files
 
 Findings in test code and test data (`tests/`, `testdata/`, `__tests__/`, `*_test.go`,
@@ -132,3 +155,7 @@ Tests: `pip install -e .[dev]` then `pytest` (the dev extra adds the CycloneDX s
 - Regex-based: a key size held in a variable shows as plain `RSA`, not `RSA-2048`.
 - Apache `SSLProtocol all` (which can still allow TLS 1.0) and cipher lists (`ssl_ciphers`) are not checked.
 - A TLS/SSH config that never sets key-exchange groups is not flagged: pqscan can't tell which OpenSSL/OpenSSH version will run it.
+
+## License
+
+MIT

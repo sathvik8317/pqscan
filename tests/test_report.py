@@ -102,3 +102,18 @@ def test_sarif_results_point_at_file_and_line_with_levels(repo, capsys):
     assert results[("app/b.go", 2)]["level"] == "warning"  # medium
     assert results[("pkg/old_test.go", 1)]["level"] == "note"  # in a test file
     assert "RSA-2048" in results[("app/a.go", 1)]["message"]["text"]
+
+
+def test_sarif_paths_start_from_the_current_folder_when_scanning_a_subfolder(
+    repo, capsys, monkeypatch
+):
+    # GitHub code scanning wants paths from the repo root, so `pqscan src` must say src/...
+    monkeypatch.chdir(repo)
+    main(["app", "--format", "sarif"])
+    sarif = json.loads(capsys.readouterr().out)
+
+    uris = {
+        r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+        for r in sarif["runs"][0]["results"]
+    }
+    assert uris == {"app/a.go", "app/b.go"}
