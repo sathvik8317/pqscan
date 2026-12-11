@@ -36,6 +36,7 @@ class Rule:
     risk: str
     replacement: str
     patterns: tuple[re.Pattern[str], ...]
+    unless: re.Pattern[str] | None = None  # skip a match that also contains this
 
 
 @dataclass(frozen=True)
@@ -49,8 +50,11 @@ class Finding:
     snippet: str
 
 
-def _rule(id, algorithm, risk, replacement, *patterns):
-    return Rule(id, algorithm, risk, replacement, tuple(re.compile(p) for p in patterns))
+def _rule(id, algorithm, risk, replacement, *patterns, unless=None):
+    return Rule(
+        id, algorithm, risk, replacement, tuple(re.compile(p) for p in patterns),
+        re.compile(unless) if unless else None,
+    )
 
 
 RULES = [
@@ -132,12 +136,40 @@ def _inside_longer_name(text: str, start: int) -> bool:
     return text[start].isalnum() and start > 0 and (text[start - 1].isalnum() or text[start - 1] == "_")
 
 
-def match_rules(text: str, path: str) -> list[Finding]:
+# Config directives: checked in every non-doc text file (sshd_config, nginx.conf, ...).
+CONFIG_RULES = [
+    _rule(
+        "SSH_KEX_NO_PQ", "SSH key exchange (no PQ)", "high",
+        "put mlkem768x25519-sha256 (OpenSSH 9.9+) first in KexAlgorithms",
+        r"KexAlgorithms[ \t]+[^\n]+",
+        # +, - and ^ edit OpenSSH's default list, which has a PQ method since 9.0
+        unless=r"(?i)mlkem|sntrup|KexAlgorithms[ \t]+[-+^]",
+    ),
+    _rule(
+        "TLS_OLD_PROTOCOL", "TLS 1.0/1.1", "critical",
+        "allow only TLSv1.2 and TLSv1.3",
+        r"ssl_protocols[^;\n]*?(?<![\w.])TLSv1(?:\.[01])?(?![\w.])",  # nginx
+        r"SSLProtocol[^\n]*?(?<![-\w.])\+?TLSv1(?:\.[01])?(?![\w.])",  # Apache
+    ),
+    _rule(
+        "TLS_GROUPS_NO_PQ", "TLS key exchange (no PQ)", "high",
+        "put X25519MLKEM768 first (OpenSSL 3.5+), e.g. ssl_ecdh_curve X25519MLKEM768:X25519",
+        r"ssl_ecdh_curve[ \t]+[^;\n]+",  # nginx
+        r"ssl_conf_command[ \t]+(?:Groups|Curves)[ \t]+[^;\n]+",  # nginx
+        r"SSLOpenSSLConfCmd[ \t]+(?:Groups|Curves)[ \t]+[^\n]+",  # Apache
+        unless=r"(?i)mlkem|\bauto\b",  # OpenSSL 3.5's default list already has X25519MLKEM768
+    ),
+]
+
+
+def match_rules(text: str, path: str, rules: list[Rule] = RULES) -> list[Finding]:
     findings = []
-    for rule in RULES:
+    for rule in rules:
         for pattern in rule.patterns:
             for m in pattern.finditer(text):
                 if _inside_longer_name(text, m.start()):
+                    continue
+                if rule.unless and rule.unless.search(m.group(0)):
                     continue
                 line = line_at(text, m.start())
                 code = snippet(text, line)

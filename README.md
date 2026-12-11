@@ -1,7 +1,8 @@
 # pqscan
 
 Find quantum-vulnerable cryptography in a codebase. pqscan lists every RSA and elliptic-curve
-key generation or use, with file, line, a risk rating and a post-quantum replacement.
+key generation or use, certificate, key file and TLS/SSH setting, with file, line, a risk rating
+and a post-quantum replacement.
 
 ```
 $ pqscan examples/vulnerable-app
@@ -27,7 +28,7 @@ ML-DSA (FIPS 204) / SLH-DSA (FIPS 205) for signatures.
 
 | Risk | Meaning |
 |---|---|
-| CRITICAL | Weak today, no quantum computer needed (RSA under 2048 bits) |
+| CRITICAL | Weak today, no quantum computer needed (RSA under 2048 bits, DSA, TLS 1.0/1.1) |
 | HIGH | Key exchange or general-purpose keys. Traffic recorded now can be decrypted later ("harvest now, decrypt later") |
 | MEDIUM | Signatures. Only forgeable once a quantum computer exists |
 
@@ -41,7 +42,16 @@ ML-DSA (FIPS 204) / SLH-DSA (FIPS 205) for signatures.
 | JS/TS | `generateKeyPair(Sync)` rsa/ec, `createECDH` |
 | Any source file | JWT algorithms RS*/PS*/ES* |
 
-Commented-out lines are skipped. Only source files are scanned (`.py .go .java .kt .js .ts ...`).
+| Files | What is reported |
+|---|---|
+| Certificates (PEM, or DER `.der/.cer/.crt`) | key type and size, e.g. `RSA-2048 certificate`, `ECDSA P-256 certificate` |
+| Private keys (PEM, PKCS#8, OpenSSH) | key type and size; the finding shows only the `BEGIN` line, never key material |
+| SSH public keys (`authorized_keys`, `known_hosts`, `*.pub`) | `SSH RSA-3072`, `SSH Ed25519`, `SSH DSA` |
+| `sshd_config` / `ssh_config` | `KexAlgorithms` without `mlkem768x25519-sha256` or `sntrup761x25519` |
+| nginx / Apache | TLS 1.0/1.1 still allowed; `ssl_ecdh_curve` / `Groups` without `X25519MLKEM768` |
+
+Commented-out lines are skipped. Code rules run on source files (`.py .go .java .kt .js .ts ...`);
+key, certificate and config checks run on every text file except docs (`.md .txt .rst .html`).
 
 ## Install
 
@@ -56,4 +66,5 @@ Tests: `pip install -e .[dev]` then `pytest`.
 
 - Regex-based: a key size held in a variable shows as plain `RSA`, not `RSA-2048`.
 - Test files are reported like any other file.
-- Certificates, TLS and SSH configs are not scanned yet.
+- Apache `SSLProtocol all` (which can still allow TLS 1.0) and cipher lists (`ssl_ciphers`) are not checked.
+- A TLS/SSH config that never sets key-exchange groups is not flagged: pqscan can't tell which OpenSSL/OpenSSH version will run it.
