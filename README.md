@@ -24,6 +24,47 @@ crypto (discrete log): ECDSA, ECDH, Ed25519 and X25519 included. AES-256 and SHA
 NIST published the replacements in August 2024: ML-KEM (FIPS 203) for key exchange and
 ML-DSA (FIPS 204) / SLH-DSA (FIPS 205) for signatures.
 
+## How a quantum computer breaks RSA (Shor's algorithm, in plain words)
+
+1. An RSA public key contains a big number `N = p × q`. Whoever finds `p` and `q` has the
+   private key. For a normal computer, factoring a 2048-bit `N` is out of reach.
+2. Shor turns factoring into a different question: pick a number `a` and look at
+   `a¹ mod N, a² mod N, a³ mod N, ...`. The sequence repeats with some period `r`. Once you
+   know `r`, `gcd(a^(r/2) ± 1, N)` usually gives you `p` or `q`.
+3. A normal computer can only find `r` by walking the sequence, which takes longer than the age
+   of the universe. A quantum computer evaluates the sequence for many `x` at once (superposition),
+   then a quantum Fourier transform makes the period show up as an interference pattern. That
+   takes polynomial time.
+4. The same period-finding trick solves the discrete-log problem behind elliptic curves, so
+   ECDSA, ECDH, Ed25519 and X25519 fall too.
+5. A 2025 estimate (Gidney) puts RSA-2048 at under a million noisy qubits, running for under a week.
+   Nobody has that machine yet. The risk today is that encrypted traffic gets recorded now and
+   decrypted once it exists.
+
+Symmetric crypto only gets Grover's square-root speedup: AES-256 keeps about 128-bit strength.
+
+## How lattice crypto resists it (try the demo)
+
+```
+pqscan-kyber-demo      # or: python -m pqscan.kyber
+```
+
+A toy ML-KEM (Kyber) in pure Python (`src/pqscan/kyber.py`, about 200 lines) that prints
+every step:
+
+1. **Alice** picks a random matrix `A`, a small secret `s` and small noise `e`, and publishes
+   `t = A·s + e`. Without `e` this is school algebra, and anyone could solve for `s`. With `e`,
+   recovering `s` is the *Learning With Errors* problem. It has no hidden period for Shor to
+   find, and no known quantum algorithm solves it fast.
+2. **Bob** turns a random 32-byte secret into bits, encodes each bit as `0` or `q/2` (1665), and
+   hides it under his own noise using Alice's `A` and `t`. He hashes the secret into the shared key.
+3. **Alice** computes `v − s·u`. Her secret cancels everything except the message and a little
+   noise (around 100, while decoding only breaks past `q/4 = 832`). She rounds each number to 0 or 1
+   and hashes the result into the same key.
+
+It is a **toy**: there's no NTT, no compression, no Fujisaki-Okamoto check and no constant-time
+code. Real ML-KEM-768 (FIPS 203) ships in OpenSSL 3.5+ and liboqs.
+
 ## Risk levels
 
 | Risk | Meaning |
