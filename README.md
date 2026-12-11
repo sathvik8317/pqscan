@@ -6,12 +6,12 @@ and a post-quantum replacement.
 
 ```
 $ pqscan examples/vulnerable-app
-11 quantum-vulnerable uses: 3 RSA-2048, 1 ECC, 1 RSA signature, 1 JWT RS256, 1 RSA-1024, ...
+17 quantum-vulnerable uses: 3 RSA-2048, 1 ECC, 1 RSA signature, 1 JWT RS256, 1 RSA-1024, ...
 
-CRITICAL  RSA-1024        keys.py:6
+CRITICAL  RSA-1024                  keys.py:6
           legacy_key = RSA.generate(1024)
           -> ML-KEM-768 (encryption/key exchange) or ML-DSA-65 (signatures)
-HIGH      X25519          server.go:13
+HIGH      X25519                    server.go:13
           sessionKey, _ := ecdh.X25519().GenerateKey(rand.Reader)
           -> hybrid X25519MLKEM768, then ML-KEM-768
 ...
@@ -91,7 +91,7 @@ code. Real ML-KEM-768 (FIPS 203) ships in OpenSSL 3.5+ and liboqs.
 | `sshd_config` / `ssh_config` | `KexAlgorithms` without `mlkem768x25519-sha256` or `sntrup761x25519` |
 | nginx / Apache | TLS 1.0/1.1 still allowed; `ssl_ecdh_curve` / `Groups` without `X25519MLKEM768` |
 
-Commented-out lines are skipped. Code rules run on source files (`.py .go .java .kt .js .ts ...`);
+Commented-out lines are skipped, and so is any line with a `pqscan: ignore` comment. Code rules run on source files (`.py .go .java .kt .js .ts ...`);
 key, certificate and config checks run on every text file except docs (`.md .txt .rst .html`).
 
 ## Output formats

@@ -107,3 +107,15 @@ def test_pattern_inside_a_longer_name_is_not_flagged(make_tree):
 )
 def test_is_test_path(path, expected):
     assert is_test_path(path) is expected
+
+
+def test_inline_pqscan_ignore_comment_suppresses_a_line(make_tree):
+    root = make_tree(
+        {
+            "a.go": "k, _ := rsa.GenerateKey(rand.Reader, 2048) // pqscan: ignore\n",
+            "nginx.conf": "ssl_protocols TLSv1 TLSv1.2; # pqscan: ignore\n",
+            "b.go": "k, _ := rsa.GenerateKey(rand.Reader, 2048)\n",
+        }
+    )
+
+    assert [f.path for f in scan(root)] == ["b.go"]

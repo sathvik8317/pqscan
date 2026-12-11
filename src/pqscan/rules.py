@@ -21,6 +21,7 @@ KEX = "hybrid X25519MLKEM768, then ML-KEM-768"
 SIG = "ML-DSA-65 (or SLH-DSA)"
 
 COMMENT_PREFIXES = ("#", "//", "/*", "*")
+IGNORE_MARK = "pqscan: ignore"  # put in a comment on a line to skip it
 
 CURVES = {
     "secp256r1": "P-256", "prime256v1": "P-256", "p256": "P-256", "p-256": "P-256",
@@ -149,7 +150,7 @@ CONFIG_RULES = [
         "TLS_OLD_PROTOCOL", "TLS 1.0/1.1", "critical",
         "allow only TLSv1.2 and TLSv1.3",
         r"ssl_protocols[^;\n]*?(?<![\w.])TLSv1(?:\.[01])?(?![\w.])",  # nginx
-        r"SSLProtocol[^\n]*?(?<![-\w.])\+?TLSv1(?:\.[01])?(?![\w.])",  # Apache
+        r"SSLProtocol[^\n]*?(?<![-\w.])\+?TLSv1(?:\.[01])?(?![\w.])",  # Apache. pqscan: ignore
     ),
     _rule(
         "TLS_GROUPS_NO_PQ", "TLS key exchange (no PQ)", "high",
@@ -173,7 +174,7 @@ def match_rules(text: str, path: str, rules: list[Rule] = RULES) -> list[Finding
                     continue
                 line = line_at(text, m.start())
                 code = snippet(text, line)
-                if code.startswith(COMMENT_PREFIXES):
+                if code.startswith(COMMENT_PREFIXES) or IGNORE_MARK in code:
                     continue
                 groups = m.groupdict()
                 findings.append(
