@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pqscan"
-version = "0.1.0"
+version = "1.0.0"
 description = "Find quantum-vulnerable cryptography (RSA, ECC) in a codebase, with file, line and a suggested replacement."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -128,7 +128,7 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v5
-      - uses: sathvik8317/pqscan@main
+      - uses: sathvik8317/pqscan@v1
         with:
           path: .   # or a subfolder, e.g. src
 ```
