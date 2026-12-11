@@ -1,4 +1,4 @@
-name: pqscan
+name: pqscan post-quantum readiness scan
 description: Find quantum-vulnerable crypto (RSA, ECC, old TLS) and show it in GitHub code scanning.
 branding:
   icon: shield
