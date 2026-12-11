@@ -32,3 +32,20 @@ def test_clean_repo_says_so(make_tree, capsys):
 def test_missing_path_exits_2(tmp_path, capsys):
     assert main([str(tmp_path / "nope")]) == 2
     assert "does not exist" in capsys.readouterr().err
+
+
+def test_findings_in_test_files_are_counted_and_listed_last(make_tree, capsys):
+    root = make_tree(
+        {
+            "pkg/keys_test.go": "k, _ := rsa.GenerateKey(rand.Reader, 1024)\n",
+            "testdata/gen.go": "k, _ := rsa.GenerateKey(rand.Reader, 2048)\n",
+            "app/main.go": "k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)\n",
+        }
+    )
+
+    main([str(root)])
+    out = capsys.readouterr().out
+
+    assert out.splitlines()[1] == "2 of them are in test files, listed last."
+    assert out.index("app/main.go:1") < out.index("pkg/keys_test.go:1 (test)")
+    assert "testdata/gen.go:1 (test)" in out

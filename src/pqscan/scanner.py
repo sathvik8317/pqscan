@@ -1,5 +1,6 @@
 """Walk a path and collect findings from every file worth reading."""
 
+import re
 from pathlib import Path
 
 from pqscan.keys import scan_der, scan_pem, scan_ssh_pubkeys
@@ -9,6 +10,17 @@ from pqscan.walker import MAX_BYTES, iter_files, read_text
 SOURCE_EXTS = {".py", ".java", ".kt", ".go", ".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx"}
 DOC_EXTS = {".md", ".markdown", ".rst", ".txt", ".adoc", ".html", ".htm"}
 CERT_EXTS = {".der", ".cer", ".crt"}  # may be binary DER
+
+TEST_PATH = re.compile(
+    r"(?:^|/)(?:test[^/]*|__tests__|spec|fixtures?)/"  # tests/, testdata/, testserver/ ...
+    r"|_test\.(?:go|py)$|(?:^|/)test_[^/]*\.py$"
+    r"|\.(?:test|spec)\.[jt]sx?$|Tests?\.(?:java|kt)$"
+)
+
+
+def is_test_path(path: str) -> bool:
+    """True for test code and test data: still reported, but ranked after everything else."""
+    return TEST_PATH.search(path) is not None
 
 
 def scan(root: Path) -> list[Finding]:

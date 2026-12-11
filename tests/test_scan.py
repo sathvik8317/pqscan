@@ -1,6 +1,6 @@
 import pytest
 
-from pqscan.scanner import scan
+from pqscan.scanner import is_test_path, scan
 
 
 def test_python_rsa_2048_keygen_is_found_with_file_and_line(make_tree):
@@ -86,3 +86,24 @@ def test_pattern_inside_a_longer_name_is_not_flagged(make_tree):
     root = make_tree({"a.py": "x = spec.ECDSA(curve)\ny = myRSA.generate(2048)\n"})
 
     assert scan(root) == []
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("pkg/keys_test.go", True),
+        ("tests/test_auth.py", True),
+        ("src/auth_test.py", True),
+        ("lib/http/testdata/client.key", True),
+        ("fstest/testserver/init.d/sftp", True),
+        ("web/__tests__/jwt.js", True),
+        ("web/src/jwt.spec.ts", True),
+        ("src/test/java/KeysTest.java", True),
+        ("app/main.go", False),
+        ("app/latest/keys.py", False),
+        ("app/contest.py", False),
+        ("examples/vulnerable-app/keys.py", False),
+    ],
+)
+def test_is_test_path(path, expected):
+    assert is_test_path(path) is expected
